@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Loja de Cachorro-Quente Inovadora</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Fredoka+One&display=swap" rel="stylesheet">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Roboto',sans-serif; background:linear-gradient(to right,#ff7e5f,#feb47b); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px; color:#333; }
+    h1 { font-family:'Fredoka One',cursive; color:#fff; margin-bottom:20px; text-shadow:2px 2px 5px rgba(0,0,0,0.3); text-align:center; }
+    .container { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; width:100%; max-width:1200px; }
+    .card { background:#fff; border-radius:15px; padding:20px; flex:1 1 300px; box-shadow:0 10px 20px rgba(0,0,0,0.2); transition: transform 0.3s, box-shadow 0.3s; }
+    .card:hover { transform:translateY(-5px); box-shadow:0 15px 25px rgba(0,0,0,0.3); }
+    h2 { margin-bottom:15px; color:#d35400; text-align:center; }
+    .item { display:flex; justify-content:space-between; align-items:center; margin:10px 0; padding:8px; border-radius:8px; background:#fdf2e9; transition: background 0.3s; }
+    .item:hover { background:#ffe1c6; }
+    button { background:#d35400; color:#fff; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:bold; transition: background 0.3s, transform 0.2s; }
+    button:hover { background:#e67e22; transform:scale(1.05); }
+    ul { list-style:none; margin-top:10px; padding:0; }
+    li { display:flex; justify-content:space-between; align-items:center; padding:5px 10px; margin-bottom:5px; background:#fef3e6; border-radius:8px; transition: background 0.3s; }
+    li:hover { background:#ffe4c4; }
+    #total, #totalVendas { font-weight:bold; margin-top:15px; font-size:18px; text-align:center; }
+    select,input { width:100%; padding:6px; border-radius:8px; border:1px solid #ccc; margin-top:5px; }
+    .pagamento, .nome-cliente, .delivery { margin-top:15px; }
+    #enderecoCliente { display:none; margin-top:5px; }
+    #btnLocalizacao { margin-top:10px; background:#ff9800; }
+    @media(max-width:900px) { .container { flex-direction:column; align-items:center; } }
+  </style>
+</head>
+<body>
+
+<h1>🌭 Loja de Cachorro-Quente Inovadora</h1>
+
+<div class="container">
+
+  <div class="card">
+    <h2>Cardápio</h2>
+    <div class="item"><span>Cachorro-quente simples - R$ 5,00</span><button onclick="adicionarItem('Cachorro-quente simples',5)">Adicionar</button></div>
+    <div class="item"><span>Cachorro-quente completo - R$ 7,50</span><button onclick="adicionarItem('Cachorro-quente completo',7.5)">Adicionar</button></div>
+    <div class="item"><span>Cachorro-quente especial - R$ 10,00</span><button onclick="adicionarItem('Cachorro-quente especial',10)">Adicionar</button></div>
+    <div class="item"><span>Refrigerante - R$ 4,00</span><button onclick="adicionarItem('Refrigerante',4)">Adicionar</button></div>
+    <div class="item"><span>Milkshake - R$ 8,00</span><button onclick="adicionarItem('Milkshake',8)">Adicionar</button></div>
+    <div class="item"><span>Batata frita - R$ 6,00</span><button onclick="adicionarItem('Batata frita',6)">Adicionar</button></div>
+    <div class="item"><span>Sobremesa - R$ 5,50</span><button onclick="adicionarItem('Sobremesa',5.5)">Adicionar</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Seu Pedido</h2>
+    <div class="nome-cliente">
+      <label for="nomeCliente">Digite seu nome:</label>
+      <input type="text" id="nomeCliente" placeholder="Seu nome">
+    </div>
+
+    <div class="delivery">
+      <label><input type="checkbox" id="checkboxDelivery" onchange="toggleEndereco()"> Delivery (+R$ 5,00)</label>
+      <input type="text" id="enderecoCliente" placeholder="Digite seu endereço">
+    </div>
+
+    <ul id="lista-pedido"></ul>
+    <div id="total">Total: R$ 0,00</div>
+
+    <div class="pagamento">
+      <label for="metodoPagamento">Forma de pagamento:</label>
+      <select id="metodoPagamento" onchange="mostrarCampoTroco()">
+        <option value="cartao">Cartão</option>
+        <option value="pix">PIX</option>
+        <option value="dinheiro">Dinheiro</option>
+      </select>
+      <div id="campoDinheiro" style="display:none;">
+        <label>Valor pago (dinheiro):</label>
+        <input type="number" id="valorPago" step="0.01" placeholder="Digite o valor pago">
+      </div>
+    </div>
+
+    <button id="btnLocalizacao">📍 Enviar localização para pedido</button>
+    <button onclick="finalizarPedido()">Finalizar Pedido</button>
+  </div>
+
+  <div class="card">
+    <h2>Relatório de Vendas</h2>
+    <div id="totalVendas">Total vendido hoje: R$ 0,00</div>
+    <ul id="lista-vendas"></ul>
+  </div>
+
+</div>
+
+<script>
+let pedido=[], total=0, vendas=0, historicoVendas=[], taxaDelivery=5, localizacaoLink='';
+
+function adicionarItem(nome, preco){
+  const existente=pedido.find(i=>i.nome===nome);
+  if(existente){ existente.qtd++; } else { pedido.push({nome, preco, qtd:1}); }
+  total+=preco; atualizarPedido();
+}
+
+function removerItem(nome){
+  const index=pedido.findIndex(i=>i.nome===nome);
+  if(index!==-1){
+    total-=pedido[index].preco;
+    if(pedido[index].qtd>1){ pedido[index].qtd--; } else { pedido.splice(index,1); }
+  }
+  atualizarPedido();
+}
+
+function atualizarPedido(){
+  let totalCalculado = total;
+  if(document.getElementById("checkboxDelivery").checked) totalCalculado+=taxaDelivery;
+  const lista=document.getElementById("lista-pedido"); lista.innerHTML="";
+  pedido.forEach(item=>{
+    const li=document.createElement("li");
+    li.innerHTML=`${item.nome} x${item.qtd} - R$ ${(item.preco*item.qtd).toFixed(2)} <button onclick="removerItem('${item.nome}')">❌</button>`;
+    lista.appendChild(li);
+  });
+  document.getElementById("total").textContent=`Total: R$ ${totalCalculado.toFixed(2)}`;
+}
+
+function mostrarCampoTroco(){
+  document.getElementById("campoDinheiro").style.display=(document.getElementById("metodoPagamento").value==='dinheiro')?"block":"none";
+}
+
+function toggleEndereco(){
+  document.getElementById("enderecoCliente").style.display=document.getElementById("checkboxDelivery").checked?"block":"none";
+  atualizarPedido();
+}
+
+document.getElementById("btnLocalizacao").addEventListener("click",()=>{
+  if(!navigator.geolocation){ alert("Geolocalização não suportada."); return; }
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const lat=pos.coords.latitude.toFixed(6), lon=pos.coords.longitude.toFixed(6);
+    localizacaoLink=`https://www.google.com/maps?q=${lat},${lon}`;
+    alert("Localização capturada! Ela será adicionada ao pedido.");
+  }, err=>{ alert("Erro ao obter localização: "+err.message); });
+});
+
+function finalizarPedido(){
+  const nome=document.getElementById("nomeCliente").value.trim();
+  if(nome===""){ alert("Por favor, digite seu nome!"); return; }
+  if(pedido.length===0){ alert("Seu pedido está vazio!"); return; }
+ 
+  let totalFinal = total;
+  let endereco="";
+  if(document.getElementById("checkboxDelivery").checked){
+    totalFinal+=taxaDelivery;
+    endereco=document.getElementById("enderecoCliente").value.trim();
+    if(endereco===""){ alert("Digite o endereço para delivery!"); return; }
+  }
+
+  const metodo=document.getElementById("metodoPagamento").value;
+  let mensagem=`*Pedido - Cachorro-Quente Inovadora*\nNome: ${nome}\nItens:\n`;
+  pedido.forEach(i=>{ mensagem+=`${i.qtd}x ${i.nome} - R$ ${(i.preco*i.qtd).toFixed(2)}\n`; });
+  mensagem+=`Total: R$ ${totalFinal.toFixed(2)}\nPagamento: ${metodo.toUpperCase()}`;
+  if(endereco) mensagem+=`\nEndereço: ${endereco}`;
+  if(localizacaoLink) mensagem+=`\nLocalização: ${localizacaoLink}`;
+  if(metodo==='dinheiro'){
+    const valorPago=parseFloat(document.getElementById("valorPago").value);
+    if(isNaN(valorPago)||valorPago<totalFinal){ alert("Valor pago insuficiente!"); return; }
+    const troco=valorPago-totalFinal;
+    mensagem+=`\nValor pago: R$ ${valorPago.toFixed(2)} | Troco: R$ ${troco.toFixed(2)}`;
+  }
+
+  // Abrir WhatsApp
+  const phone="5511999999999"; // substitua pelo número do vendedor
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(mensagem)}`, "_blank");
+
+  vendas+=totalFinal;
+  historicoVendas.push({pedido:[...pedido], total:totalFinal, metodo, nome, endereco:endereco||"Retirada"});
+  atualizarRelatorio();
+
+  pedido=[]; total=0; atualizarPedido();
+  document.getElementById("valorPago").value="";
+  document.getElementById("nomeCliente").value="";
+  document.getElementById("checkboxDelivery").checked=false;
+  document.getElementById("enderecoCliente").value="";
+  document.getElementById("enderecoCliente").style.display="none";
+  localizacaoLink='';
+}
+
+function atualizarRelatorio(){
+  document.getElementById("totalVendas").textContent=`Total vendido hoje: R$ ${vendas.toFixed(2)}`;
+  const lista=document.getElementById("lista-vendas"); lista.innerHTML="";
+  historicoVendas.forEach(v=>{
+    const li=document.createElement("li");
+    li.textContent=`${v.nome} - Total: R$ ${v.total.toFixed(2)} - Pagamento: ${v.metodo.toUpperCase()} - ${v.endereco}`;
+    lista.appendChild(li);
+  });
+}
+</script>
+
+</body>
+</html>
